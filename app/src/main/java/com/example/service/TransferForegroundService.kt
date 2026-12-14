@@ -8,8 +8,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -27,8 +29,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * DataSync foreground service keeping OkHttp downloads and Nearby Connections
- * phone-to-phone transfers running reliably in the background with a progress notification.
+ * DataSync foreground service keeping OkHttp downloads, Nearby Connections transfers,
+ * and Fast Wi-Fi/Hotspot socket streams running reliably in the background with
+ * WakeLock + WifiLock for uninterrupted 10 GB+ transfers.
  */
 class TransferForegroundService : Service() {
 
@@ -48,6 +51,8 @@ class TransferForegroundService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var observerStarted = false
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -62,10 +67,14 @@ class TransferForegroundService : Service() {
             if (app.nearbyTransferManager.state.value.isTransferActive) {
                 app.nearbyTransferManager.cancelTransfer()
             }
+            if (app.wifiDirectTransferManager.state.value.isTransferActive) {
+                app.wifiDirectTransferManager.cancelTransfer()
+            }
             stopForegroundCompat()
             return START_NOT_STICKY
         }
 
+        acquireLocks()
         startForegroundWithNotification(
             buildNotification(
                 title = getString(R.string.notification_preparing),
@@ -86,25 +95,31 @@ class TransferForegroundService : Service() {
         serviceScope.launch {
             combine(
                 app.repository.activeItems,
-                app.nearbyTransferManager.state
-            ) { activeDbItems, nearbyState ->
-                Pair(activeDbItems, nearbyState)
-            }.collect { (activeDbItems, nearbyState) ->
+                app.nearbyTransferManager.state,
+                app.wifiDirectTransferManager.state
+            ) { activeDbItems, nearbyState, wifiState ->
+                Triple(activeDbItems, nearbyState, wifiState)
+            }.collect { (activeDbItems, nearbyState, wifiState) ->
                 val runningItems = activeDbItems.filter {
                     it.status == TransferStatus.RUNNING || it.status == TransferStatus.QUEUED
                 }
+                val activePeerState = when {
+                    wifiState.isTransferActive -> wifiState
+                    nearbyState.isTransferActive -> nearbyState
+                    else -> null
+                }
 
-                if (runningItems.isEmpty() && !nearbyState.isTransferActive) {
+                if (runningItems.isEmpty() && activePeerState == null) {
                     stopForegroundCompat()
                     return@collect
                 }
 
                 val notification = when {
-                    nearbyState.phase == SharePhase.TRANSFERRING -> {
-                        val pct = (nearbyState.progressFraction * 100f).toInt().coerceIn(0, 100)
-                        val title = nearbyState.currentFileName ?: getString(R.string.notification_nearby_transfer)
-                        val speed = FormatUtils.formatSpeed(nearbyState.speedBytesPerSec)
-                        val eta = FormatUtils.formatEta(nearbyState.etaSeconds)
+                    activePeerState != null && activePeerState.phase == SharePhase.TRANSFERRING -> {
+                        val pct = (activePeerState.progressFraction * 100f).toInt().coerceIn(0, 100)
+                        val title = activePeerState.currentFileName ?: getString(R.string.notification_nearby_transfer)
+                        val speed = FormatUtils.formatSpeed(activePeerState.speedBytesPerSec)
+                        val eta = FormatUtils.formatEta(activePeerState.etaSeconds)
                         buildNotification(
                             title = title,
                             subtitle = "$pct% • $speed • $eta",
@@ -117,7 +132,7 @@ class TransferForegroundService : Service() {
                     else -> {
                         buildNotification(
                             title = getString(R.string.notification_nearby_transfer),
-                            subtitle = nearbyState.connectedPeerName ?: getString(R.string.app_name),
+                            subtitle = activePeerState?.connectedPeerName ?: getString(R.string.app_name),
                             progressPercent = -1
                         )
                     }
@@ -199,8 +214,45 @@ class TransferForegroundService : Service() {
     }
 
     private fun stopForegroundCompat() {
+        releaseLocks()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    private fun acquireLocks() {
+        runCatching {
+            if (wakeLock == null) {
+                val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MediaSaver:TransferWakeLock").apply {
+                    setReferenceCounted(false)
+                }
+            }
+            if (wakeLock?.isHeld == false) {
+                wakeLock?.acquire(6 * 60 * 60 * 1000L) // Up to 6h for massive 10GB+ transfers
+            }
+        }
+        runCatching {
+            if (wifiLock == null) {
+                val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+                val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                } else {
+                    @Suppress("DEPRECATION")
+                    WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                }
+                wifiLock = wm.createWifiLock(mode, "MediaSaver:TransferWifiLock").apply {
+                    setReferenceCounted(false)
+                }
+            }
+            if (wifiLock?.isHeld == false) {
+                wifiLock?.acquire()
+            }
+        }
+    }
+
+    private fun releaseLocks() {
+        runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
+        runCatching { if (wifiLock?.isHeld == true) wifiLock?.release() }
     }
 
     private fun createNotificationChannel() {
@@ -219,6 +271,7 @@ class TransferForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        releaseLocks()
         serviceScope.cancel()
         super.onDestroy()
     }

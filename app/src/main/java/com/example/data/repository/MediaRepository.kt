@@ -20,6 +20,7 @@ class MediaRepository(
     val activeItems: Flow<List<MediaItemEntity>> = dao.observeActive()
     val musicItems: Flow<List<MediaItemEntity>> = dao.observeHistoryByKind(MediaKind.AUDIO)
     val videoItems: Flow<List<MediaItemEntity>> = dao.observeHistoryByKind(MediaKind.VIDEO)
+    val fileItems: Flow<List<MediaItemEntity>> = dao.observeHistoryByKind(MediaKind.OTHER)
     val allItems: Flow<List<MediaItemEntity>> = dao.observeAll()
     val settings: Flow<UserSettings> = settingsStore.settingsFlow
 

@@ -8,13 +8,14 @@ import com.example.domain.DirectLinkChecker
 import com.example.domain.StorageManager
 import com.example.service.DownloadEngine
 import com.example.service.NearbyTransferManager
+import com.example.service.WifiDirectTransferManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Application entry point wiring manual dependency injection (Room, OkHttp, Nearby Connections).
+ * Application entry point wiring manual dependency injection (Room, OkHttp, Nearby, Fast Wi-Fi).
  */
 class MediaSaverApp : Application() {
 
@@ -32,6 +33,8 @@ class MediaSaverApp : Application() {
         private set
     lateinit var nearbyTransferManager: NearbyTransferManager
         private set
+    lateinit var wifiDirectTransferManager: WifiDirectTransferManager
+        private set
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -44,8 +47,8 @@ class MediaSaverApp : Application() {
         storageManager = StorageManager(this)
         downloadEngine = DownloadEngine(this, repository, storageManager, linkChecker)
         nearbyTransferManager = NearbyTransferManager(this, repository, storageManager)
+        wifiDirectTransferManager = WifiDirectTransferManager(this, repository, storageManager)
 
-        // Recover any transfers interrupted when the app process was previously killed
         appScope.launch {
             repository.recoverInterruptedOnStartup()
         }

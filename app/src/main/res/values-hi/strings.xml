@@ -35,11 +35,12 @@
     <!-- Link Tab -->
     <string name="link_input_hint">डायरेक्ट फ़ाइल लिंक पेस्ट करें</string>
     <string name="link_download_started">%1$s डाउनलोड हो रहा है</string>
-    <string name="link_empty_title">डायरेक्ट मीडिया फ़ाइलें डाउनलोड करें</string>
-    <string name="link_empty_subtitle">डायरेक्ट ऑडियो या वीडियो फ़ाइल का लिंक (.mp4, .mkv, .webm, .mp3, .m4a, .aac, .wav) पेस्ट या शेयर करें और सहेजें।</string>
+    <string name="link_empty_title">डायरेक्ट फ़ाइलें डाउनलोड करें</string>
+    <string name="link_empty_subtitle">किसी भी डायरेक्ट फ़ाइल (वीडियो, ऑडियो, PDF, ZIP, इमेज या APK) का लिंक पेस्ट या शेयर करें और सहेजें।</string>
     <string name="link_select_file_title">फ़ॉर्मैट और क्वालिटी</string>
     <string name="type_audio">ऑडियो</string>
     <string name="type_video">वीडियो</string>
+    <string name="type_file">फ़ाइल</string>
     <string name="size_unknown">आकार अज्ञात</string>
     <string name="filter_all">सभी</string>
     <string name="filter_video_mp4">वीडियो / MP4</string>
@@ -63,7 +64,24 @@
     <string name="error_no_app_to_open">इस फ़ाइल को खोलने के लिए कोई ऐप उपलब्ध नहीं है।</string>
     <string name="error_file_not_found">यह फ़ाइल अब इस डिवाइस पर उपलब्ध नहीं है।</string>
 
-    <!-- Share Tab (Nearby Connections) -->
+    <!-- Share Tab (Fast Wi-Fi & Nearby Connections) -->
+    <string name="share_mode_fast_wifi">तेज़ वाई-फ़ाई</string>
+    <string name="share_mode_nearby">नियरबाय (ऑटो)</string>
+    <string name="share_setup_fast_wifi_title">दोनों फ़ोन को एक ही वाई-फ़ाई या हॉटस्पॉट से जोड़ें</string>
+    <string name="share_setup_fast_wifi_desc">किसी भी लंबाई के वीडियो या डेटा को तेज़ी से ऑफ़लाइन भेजने के लिए एक फ़ोन पर हॉटस्पॉट चालू करें और दूसरे फ़ोन को उससे जोड़ें।</string>
+    <string name="share_setup_nearby_title">नियरबाय के लिए वाई-फ़ाई और ब्लूटूथ चालू करें</string>
+    <string name="share_setup_nearby_desc">फ़ोन खोजने और फ़ाइलें प्राप्त करने से पहले वाई-फ़ाई और ब्लूटूथ चालू होना आवश्यक है।</string>
+    <string name="action_turn_on_wifi">वाई-फ़ाई</string>
+    <string name="action_open_hotspot">हॉटस्पॉट</string>
+    <string name="action_turn_on_bt">ब्लूटूथ</string>
+    <string name="action_turn_on_location">लोकेशन</string>
+    <string name="action_use_fast_wifi">तेज़ वाई-फ़ाई / हॉटस्पॉट उपयोग करें</string>
+    <string name="action_connect">कनेक्ट करें</string>
+    <string name="share_fast_wifi_note">Zapya जैसा तेज़ लोकल वाई-फ़ाई और हॉटस्पॉट ट्रांसफ़र। बिना इंटरनेट के 10 GB+ वीडियो, संगीत और कोई भी डेटा सीधे Downloads/MediaSaver में भेजें।</string>
+    <string name="share_direct_ip_label">या सीधे रिसीवर का IP पता दर्ज करें:</string>
+    <string name="share_receiver_ip_badge">पता: %1$s</string>
+    <string name="share_radio_error_friendly">वाई-फ़ाई या ब्लूटूथ बंद या व्यस्त है। ऊपर से वाई-फ़ाई और ब्लूटूथ चालू करें, या तेज़ वाई-फ़ाई / हॉटस्पॉट मोड का उपयोग करें।</string>
+    <string name="perm_fast_wifi_reason">बड़ी फ़ाइलों को Downloads/MediaSaver में सहेजने और लाइव प्रगति दिखाने के लिए अनुमति दें।</string>
     <string name="share_play_services_unavailable_title">Google Play services उपलब्ध नहीं है</string>
     <string name="share_play_services_unavailable_desc">फ़ोन-से-फ़ोन ट्रांसफ़र के लिए इस डिवाइस पर Google Play services आवश्यक है। आप लिंक टैब से डायरेक्ट फ़ाइलें डाउनलोड कर सकते हैं।</string>
     <string name="share_header_title">फ़ोन-से-फ़ोन ट्रांसफ़र</string>
@@ -112,10 +130,13 @@
     <string name="library_section_active">सक्रिय</string>
     <string name="library_section_music">संगीत</string>
     <string name="library_section_video">वीडियो</string>
+    <string name="library_section_files">फ़ाइलें</string>
     <string name="library_empty_music_title">अभी कोई संगीत फ़ाइल नहीं है</string>
     <string name="library_empty_music_subtitle">डाउनलोड या प्राप्त की गई ऑडियो फ़ाइलें यहां दिखाई देंगी।</string>
     <string name="library_empty_video_title">अभी कोई वीडियो फ़ाइल नहीं है</string>
     <string name="library_empty_video_subtitle">डाउनलोड या प्राप्त की गई वीडियो फ़ाइलें यहां दिखाई देंगी।</string>
+    <string name="library_empty_files_title">अभी कोई अन्य फ़ाइल नहीं है</string>
+    <string name="library_empty_files_subtitle">डाउनलोड या प्राप्त किए गए दस्तावेज़, ज़िप, इमेज और अन्य डेटा यहां दिखाई देंगे।</string>
     <string name="library_delete_title">फ़ाइल हटाएं?</string>
     <string name="library_delete_message">क्या आप %1$s को लाइब्रेरी और स्टोरेज से हटाना चाहते हैं?</string>
     <string name="source_download">डाउनलोड</string>

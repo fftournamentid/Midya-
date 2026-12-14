@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VideoFile
@@ -123,7 +125,8 @@ fun LinkScreen(
                             )
                         },
                         singleLine = false,
-                        maxLines = 3,
+                        maxLines = 4,
+                        textStyle = MaterialTheme.typography.bodyMedium,
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Uri,
@@ -152,17 +155,20 @@ fun LinkScreen(
                                 .weight(1f)
                                 .height(48.dp)
                                 .testTag("link_paste_button"),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.ContentPaste,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.action_paste),
+                                style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -177,17 +183,20 @@ fun LinkScreen(
                                 .weight(1f)
                                 .height(48.dp)
                                 .testTag("link_clear_button"),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Clear,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.action_clear),
+                                style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -199,10 +208,11 @@ fun LinkScreen(
                             },
                             enabled = !uiState.isChecking && uiState.urlInput.isNotBlank(),
                             modifier = Modifier
-                                .weight(1.2f)
+                                .weight(1.1f)
                                 .height(48.dp)
                                 .testTag("link_check_button"),
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary
@@ -211,12 +221,14 @@ fun LinkScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Search,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.action_check),
+                                style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -340,10 +352,10 @@ private fun DirectFileResultCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = if (current.mediaKind == MediaKind.AUDIO) {
-                                Icons.Rounded.AudioFile
-                            } else {
-                                Icons.Rounded.VideoFile
+                            imageVector = when (current.mediaKind) {
+                                MediaKind.AUDIO -> Icons.Rounded.AudioFile
+                                MediaKind.VIDEO -> Icons.Rounded.VideoFile
+                                MediaKind.OTHER -> Icons.Rounded.InsertDriveFile
                             },
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
@@ -360,10 +372,10 @@ private fun DirectFileResultCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.height(2.dp))
-                        val typeLabel = if (current.mediaKind == MediaKind.AUDIO) {
-                            stringResource(R.string.type_audio)
-                        } else {
-                            stringResource(R.string.type_video)
+                        val typeLabel = when (current.mediaKind) {
+                            MediaKind.AUDIO -> stringResource(R.string.type_audio)
+                            MediaKind.VIDEO -> stringResource(R.string.type_video)
+                            MediaKind.OTHER -> stringResource(R.string.type_file)
                         }
                         val sizeText = if (current.sizeBytes > 0L) {
                             FormatUtils.formatBytes(current.sizeBytes)

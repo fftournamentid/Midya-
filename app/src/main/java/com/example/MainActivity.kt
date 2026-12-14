@@ -117,13 +117,17 @@ private fun MediaSaverRoot(
         factory = LinkViewModel.factory(app.linkChecker, app.downloadEngine)
     )
     val shareViewModel: ShareViewModel = viewModel(
-        factory = ShareViewModel.factory(app.nearbyTransferManager)
+        factory = ShareViewModel.factory(
+            app.nearbyTransferManager,
+            app.wifiDirectTransferManager
+        )
     )
     val libraryViewModel: LibraryViewModel = viewModel(
         factory = LibraryViewModel.factory(
             app.repository,
             app.downloadEngine,
             app.nearbyTransferManager,
+            app.wifiDirectTransferManager,
             app.storageManager
         )
     )

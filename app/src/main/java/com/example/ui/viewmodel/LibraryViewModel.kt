@@ -10,6 +10,7 @@ import com.example.data.repository.MediaRepository
 import com.example.domain.StorageManager
 import com.example.service.DownloadEngine
 import com.example.service.NearbyTransferManager
+import com.example.service.WifiDirectTransferManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,28 +21,32 @@ import kotlinx.coroutines.launch
 data class LibraryUiState(
     val activeItems: List<MediaItemEntity> = emptyList(),
     val musicItems: List<MediaItemEntity> = emptyList(),
-    val videoItems: List<MediaItemEntity> = emptyList()
+    val videoItems: List<MediaItemEntity> = emptyList(),
+    val fileItems: List<MediaItemEntity> = emptyList()
 )
 
 /**
- * ViewModel for the Library tab exposing Active transfers, Music, and Video sections from Room.
+ * ViewModel for the Library tab exposing Active transfers, Music, Video, and Files from Room.
  */
 class LibraryViewModel(
     private val repository: MediaRepository,
     private val downloadEngine: DownloadEngine,
     private val nearbyManager: NearbyTransferManager,
+    private val wifiManager: WifiDirectTransferManager,
     private val storageManager: StorageManager
 ) : ViewModel() {
 
     val uiState: StateFlow<LibraryUiState> = combine(
         repository.activeItems,
         repository.musicItems,
-        repository.videoItems
-    ) { active, music, video ->
+        repository.videoItems,
+        repository.fileItems
+    ) { active, music, video, files ->
         LibraryUiState(
             activeItems = active,
             musicItems = music,
-            videoItems = video
+            videoItems = video,
+            fileItems = files
         )
     }.stateIn(
         scope = viewModelScope,
@@ -66,6 +71,7 @@ class LibraryViewModel(
             downloadEngine.cancel(item.id)
         } else {
             nearbyManager.cancelTransfer()
+            wifiManager.cancelTransfer()
         }
     }
 
@@ -95,11 +101,18 @@ class LibraryViewModel(
             repository: MediaRepository,
             downloadEngine: DownloadEngine,
             nearbyManager: NearbyTransferManager,
+            wifiManager: WifiDirectTransferManager,
             storageManager: StorageManager
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return LibraryViewModel(repository, downloadEngine, nearbyManager, storageManager) as T
+                return LibraryViewModel(
+                    repository,
+                    downloadEngine,
+                    nearbyManager,
+                    wifiManager,
+                    storageManager
+                ) as T
             }
         }
     }

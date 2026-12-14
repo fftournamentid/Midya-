@@ -11,6 +11,7 @@ import com.example.domain.FormatUtils
 import com.example.domain.StorageManager
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.nearby.Nearby
 import com.google.android.gms.nearby.connection.AdvertisingOptions
 import com.google.android.gms.nearby.connection.ConnectionInfo
@@ -28,6 +29,7 @@ import com.google.android.gms.nearby.connection.Strategy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -118,6 +120,7 @@ class NearbyTransferManager(
         private const val MSG_TYPE_ACCEPT = "ACCEPT"
         private const val MSG_TYPE_REJECT = "REJECT"
         private const val MSG_TYPE_FILE_HEADER = "FILE_HEADER"
+        const val ERROR_RADIO_UNAVAILABLE = "RADIO_ERROR"
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -187,13 +190,26 @@ class NearbyTransferManager(
     /**
      * Starts discovering nearby devices running MediaSaver (Sender mode).
      */
-    fun startDiscovery() {
+    fun startDiscovery(isRetryAfterRadioError: Boolean = false) {
         if (!ensurePlayServices()) return
         scope.launch {
+            val readiness = ShareRadioHelper.checkReadiness(context)
+            if (!readiness.isNearbyReady) {
+                _state.update {
+                    it.copy(
+                        role = ShareRole.SEND,
+                        phase = SharePhase.FAILED,
+                        errorDetail = ERROR_RADIO_UNAVAILABLE
+                    )
+                }
+                return@launch
+            }
+
             val deviceName = repository.currentSettings().deviceName
             val client = connectionsClient ?: return@launch
             client.stopDiscovery()
             client.stopAdvertising()
+            delay(if (isRetryAfterRadioError) 700L else 250L)
 
             _state.update {
                 it.copy(
@@ -210,15 +226,24 @@ class NearbyTransferManager(
 
             val options = DiscoveryOptions.Builder()
                 .setStrategy(Strategy.P2P_POINT_TO_POINT)
+                .setLowPower(false)
                 .build()
 
             client.startDiscovery(SERVICE_ID, endpointDiscoveryCallback, options)
                 .addOnFailureListener { err ->
-                    _state.update {
-                        it.copy(
-                            phase = SharePhase.FAILED,
-                            errorDetail = err.localizedMessage ?: "Discovery failed"
-                        )
+                    val statusCode = (err as? ApiException)?.statusCode
+                    if (statusCode == ConnectionsStatusCodes.STATUS_RADIO_ERROR && !isRetryAfterRadioError) {
+                        client.stopAllEndpoints()
+                        startDiscovery(isRetryAfterRadioError = true)
+                    } else {
+                        val friendly = if (statusCode == ConnectionsStatusCodes.STATUS_RADIO_ERROR) {
+                            ERROR_RADIO_UNAVAILABLE
+                        } else {
+                            err.localizedMessage ?: "Discovery failed"
+                        }
+                        _state.update {
+                            it.copy(phase = SharePhase.FAILED, errorDetail = friendly)
+                        }
                     }
                 }
         }
@@ -243,11 +268,14 @@ class NearbyTransferManager(
             }
             client.requestConnection(deviceName, peer.endpointId, connectionLifecycleCallback)
                 .addOnFailureListener { err ->
+                    val statusCode = (err as? ApiException)?.statusCode
+                    val friendly = if (statusCode == ConnectionsStatusCodes.STATUS_RADIO_ERROR) {
+                        ERROR_RADIO_UNAVAILABLE
+                    } else {
+                        err.localizedMessage ?: "Connection request failed"
+                    }
                     _state.update {
-                        it.copy(
-                            phase = SharePhase.FAILED,
-                            errorDetail = err.localizedMessage ?: "Connection request failed"
-                        )
+                        it.copy(phase = SharePhase.FAILED, errorDetail = friendly)
                     }
                 }
         }
@@ -256,14 +284,27 @@ class NearbyTransferManager(
     /**
      * Starts advertising this device so a nearby sender can find it (Receiver mode).
      */
-    fun startReceiving() {
+    fun startReceiving(isRetryAfterRadioError: Boolean = false) {
         if (!ensurePlayServices()) return
         scope.launch {
+            val readiness = ShareRadioHelper.checkReadiness(context)
+            if (!readiness.isNearbyReady) {
+                _state.update {
+                    it.copy(
+                        role = ShareRole.RECEIVE,
+                        phase = SharePhase.FAILED,
+                        errorDetail = ERROR_RADIO_UNAVAILABLE
+                    )
+                }
+                return@launch
+            }
+
             val deviceName = repository.currentSettings().deviceName
             val client = connectionsClient ?: return@launch
             client.stopDiscovery()
             client.stopAdvertising()
             clearTrackers()
+            delay(if (isRetryAfterRadioError) 700L else 250L)
 
             _state.update {
                 it.copy(
@@ -286,15 +327,24 @@ class NearbyTransferManager(
 
             val options = AdvertisingOptions.Builder()
                 .setStrategy(Strategy.P2P_POINT_TO_POINT)
+                .setLowPower(false)
                 .build()
 
             client.startAdvertising(deviceName, SERVICE_ID, connectionLifecycleCallback, options)
                 .addOnFailureListener { err ->
-                    _state.update {
-                        it.copy(
-                            phase = SharePhase.FAILED,
-                            errorDetail = err.localizedMessage ?: "Advertising failed"
-                        )
+                    val statusCode = (err as? ApiException)?.statusCode
+                    if (statusCode == ConnectionsStatusCodes.STATUS_RADIO_ERROR && !isRetryAfterRadioError) {
+                        client.stopAllEndpoints()
+                        startReceiving(isRetryAfterRadioError = true)
+                    } else {
+                        val friendly = if (statusCode == ConnectionsStatusCodes.STATUS_RADIO_ERROR) {
+                            ERROR_RADIO_UNAVAILABLE
+                        } else {
+                            err.localizedMessage ?: "Advertising failed"
+                        }
+                        _state.update {
+                            it.copy(phase = SharePhase.FAILED, errorDetail = friendly)
+                        }
                     }
                 }
         }

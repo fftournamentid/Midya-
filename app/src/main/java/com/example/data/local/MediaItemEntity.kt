@@ -5,11 +5,12 @@ import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
 
 /**
- * Categorizes media items for the Library screen (Music vs Video).
+ * Categorizes media and data items for the Library screen (Music, Video, and Files).
  */
 enum class MediaKind {
     AUDIO,
-    VIDEO
+    VIDEO,
+    OTHER
 }
 
 /**

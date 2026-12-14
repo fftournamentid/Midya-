@@ -35,11 +35,12 @@
     <!-- Link Tab -->
     <string name="link_input_hint">Paste a direct file link</string>
     <string name="link_download_started">Downloading %1$s</string>
-    <string name="link_empty_title">Download direct media files</string>
-    <string name="link_empty_subtitle">Paste or share a direct audio or video file URL (.mp4, .mkv, .webm, .mp3, .m4a, .aac, .wav) to check its size and save it.</string>
+    <string name="link_empty_title">Download direct files</string>
+    <string name="link_empty_subtitle">Paste or share any direct file URL (video, audio, PDF, ZIP, image, or APK) to check its size and save it.</string>
     <string name="link_select_file_title">Format &amp; Quality</string>
     <string name="type_audio">Audio</string>
     <string name="type_video">Video</string>
+    <string name="type_file">File</string>
     <string name="size_unknown">Size unknown</string>
     <string name="filter_all">All</string>
     <string name="filter_video_mp4">Video / MP4</string>
@@ -63,7 +64,24 @@
     <string name="error_no_app_to_open">No installed app can open this file.</string>
     <string name="error_file_not_found">File is no longer available on this device.</string>
 
-    <!-- Share Tab (Nearby Connections) -->
+    <!-- Share Tab (Fast Wi-Fi & Nearby Connections) -->
+    <string name="share_mode_fast_wifi">Fast Wi-Fi</string>
+    <string name="share_mode_nearby">Nearby (Auto)</string>
+    <string name="share_setup_fast_wifi_title">Connect both phones to the same Wi-Fi or Hotspot</string>
+    <string name="share_setup_fast_wifi_desc">Turn on Wi-Fi or create a mobile Hotspot on one phone and join it from the other phone for ultra-fast offline sharing of any file size.</string>
+    <string name="share_setup_nearby_title">Turn on Wi-Fi &amp; Bluetooth for Nearby</string>
+    <string name="share_setup_nearby_desc">Nearby Connections requires Wi-Fi and Bluetooth to be switched ON before discovering or receiving files.</string>
+    <string name="action_turn_on_wifi">Wi-Fi</string>
+    <string name="action_open_hotspot">Hotspot</string>
+    <string name="action_turn_on_bt">Bluetooth</string>
+    <string name="action_turn_on_location">Location</string>
+    <string name="action_use_fast_wifi">Use Fast Wi-Fi / Hotspot</string>
+    <string name="action_connect">Connect</string>
+    <string name="share_fast_wifi_note">Zapya-style direct Wi-Fi &amp; Hotspot transfer. Streams videos of any length (10 GB+), music, photos, and any data directly to Downloads/MediaSaver with zero internet.</string>
+    <string name="share_direct_ip_label">Or enter receiver IP address directly:</string>
+    <string name="share_receiver_ip_badge">Address: %1$s</string>
+    <string name="share_radio_error_friendly">Bluetooth or Wi-Fi radio is off or busy. Enable Wi-Fi &amp; Bluetooth above, or switch to Fast Wi-Fi / Hotspot mode.</string>
+    <string name="perm_fast_wifi_reason">Allow notification/storage access so MediaSaver can save large files directly to Downloads/MediaSaver and show live progress.</string>
     <string name="share_play_services_unavailable_title">Google Play services unavailable</string>
     <string name="share_play_services_unavailable_desc">Phone-to-phone transfer requires Google Play services on this device. You can still download direct links in the Link tab.</string>
     <string name="share_header_title">Phone-to-Phone Transfer</string>
@@ -112,10 +130,13 @@
     <string name="library_section_active">Active</string>
     <string name="library_section_music">Music</string>
     <string name="library_section_video">Video</string>
+    <string name="library_section_files">Files</string>
     <string name="library_empty_music_title">No music files yet</string>
     <string name="library_empty_music_subtitle">Downloaded or received audio files will appear here.</string>
     <string name="library_empty_video_title">No video files yet</string>
     <string name="library_empty_video_subtitle">Downloaded or received video files will appear here.</string>
+    <string name="library_empty_files_title">No other files yet</string>
+    <string name="library_empty_files_subtitle">Downloaded or received documents, archives, images, and other data will appear here.</string>
     <string name="library_delete_title">Delete file?</string>
     <string name="library_delete_message">Remove %1$s from your library and storage?</string>
     <string name="source_download">Download</string>

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Pause
@@ -73,11 +74,12 @@ import com.example.ui.viewmodel.LibraryViewModel
 
 private enum class LibrarySection {
     MUSIC,
-    VIDEO
+    VIDEO,
+    FILES
 }
 
 /**
- * Tab 3: Library displaying Active transfers at top, plus Music and Video sections from Room.
+ * Tab 3: Library displaying Active transfers at top, plus Music, Video, and Files sections from Room.
  */
 @Composable
 fun LibraryScreen(viewModel: LibraryViewModel) {
@@ -89,6 +91,7 @@ fun LibraryScreen(viewModel: LibraryViewModel) {
     val displayedHistory = when (selectedSection) {
         LibrarySection.MUSIC -> uiState.musicItems
         LibrarySection.VIDEO -> uiState.videoItems
+        LibrarySection.FILES -> uiState.fileItems
     }
 
     itemPendingDelete?.let { target ->
@@ -168,29 +171,34 @@ fun LibraryScreen(viewModel: LibraryViewModel) {
                 )
             }
 
-            // Music / Video segmented switcher
+            // Music / Video / Files segmented switcher
             item(key = "section_switcher") {
                 SectionSwitcher(
                     selected = selectedSection,
                     musicCount = uiState.musicItems.size,
                     videoCount = uiState.videoItems.size,
+                    filesCount = uiState.fileItems.size,
                     onSelect = { selectedSection = it }
                 )
             }
 
             if (displayedHistory.isEmpty()) {
                 item(key = "empty_history") {
-                    if (selectedSection == LibrarySection.MUSIC) {
-                        FriendlyEmptyState(
+                    when (selectedSection) {
+                        LibrarySection.MUSIC -> FriendlyEmptyState(
                             icon = Icons.Rounded.LibraryMusic,
                             title = stringResource(R.string.library_empty_music_title),
                             subtitle = stringResource(R.string.library_empty_music_subtitle)
                         )
-                    } else {
-                        FriendlyEmptyState(
+                        LibrarySection.VIDEO -> FriendlyEmptyState(
                             icon = Icons.Rounded.VideoLibrary,
                             title = stringResource(R.string.library_empty_video_title),
                             subtitle = stringResource(R.string.library_empty_video_subtitle)
+                        )
+                        LibrarySection.FILES -> FriendlyEmptyState(
+                            icon = Icons.Rounded.InsertDriveFile,
+                            title = stringResource(R.string.library_empty_files_title),
+                            subtitle = stringResource(R.string.library_empty_files_subtitle)
                         )
                     }
                 }
@@ -252,6 +260,7 @@ private fun SectionSwitcher(
     selected: LibrarySection,
     musicCount: Int,
     videoCount: Int,
+    filesCount: Int,
     onSelect: (LibrarySection) -> Unit
 ) {
     val extended = LocalMediaSaverColors.current
@@ -283,6 +292,16 @@ private fun SectionSwitcher(
                 selected = selected == LibrarySection.VIDEO,
                 onClick = { onSelect(LibrarySection.VIDEO) }
             )
+            if (filesCount > 0 || selected == LibrarySection.FILES) {
+                SegmentButton(
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("library_tab_files"),
+                    label = "${stringResource(R.string.library_section_files)} ($filesCount)",
+                    selected = selected == LibrarySection.FILES,
+                    onClick = { onSelect(LibrarySection.FILES) }
+                )
+            }
         }
     }
 }
@@ -348,10 +367,10 @@ private fun MediaItemCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (item.mediaKind == MediaKind.AUDIO) {
-                            Icons.Rounded.AudioFile
-                        } else {
-                            Icons.Rounded.VideoFile
+                        imageVector = when (item.mediaKind) {
+                            MediaKind.AUDIO -> Icons.Rounded.AudioFile
+                            MediaKind.VIDEO -> Icons.Rounded.VideoFile
+                            MediaKind.OTHER -> Icons.Rounded.InsertDriveFile
                         },
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,

@@ -16,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,13 +33,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.InsertDriveFile
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -48,6 +53,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,30 +74,44 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.domain.FormatUtils
 import com.example.service.DiscoveredDevice
+import com.example.service.NearbyTransferManager
 import com.example.service.NearbyTransferUiState
+import com.example.service.RadioReadiness
 import com.example.service.SharePhase
+import com.example.service.ShareRadioHelper
 import com.example.service.ShareRole
 import com.example.service.TransferFileItem
 import com.example.ui.components.PermissionRationaleDialog
 import com.example.ui.components.SectionCard
 import com.example.ui.theme.LocalMediaSaverColors
+import com.example.ui.viewmodel.ShareEngineMode
 import com.example.ui.viewmodel.ShareViewModel
 
 /**
- * Tab 2: Phone-to-phone file transfer using Google Nearby Connections (P2P_POINT_TO_POINT).
+ * Tab 2: High-speed Phone-to-Phone transfer supporting both Zapya-style Fast Wi-Fi/Hotspot
+ * streaming and Google Nearby Connections with guided radio setup.
  */
 @Composable
 fun ShareScreen(viewModel: ShareViewModel) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val engineMode by viewModel.engineMode.collectAsStateWithLifecycle()
+    val readiness by viewModel.radioReadiness.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val localHostIp by viewModel.localHostAddress.collectAsStateWithLifecycle()
+    val localPort by viewModel.localPort.collectAsStateWithLifecycle()
 
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var showRationale by remember { mutableStateOf(false) }
     var permissionDeniedNotice by remember { mutableStateOf(false) }
+    var showRadioSetupNotice by remember { mutableStateOf(false) }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
@@ -116,8 +136,45 @@ fun ShareScreen(viewModel: ShareViewModel) {
         }
     }
 
+    val systemSettingsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        viewModel.refreshStatus(context)
+        showRadioSetupNotice = false
+    }
+
+    // Auto-refresh Wi-Fi / Bluetooth / Hotspot status whenever the screen resumes
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshStatus(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        viewModel.refreshStatus(context)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     fun requestPermissionsThenRun(action: () -> Unit) {
-        val missing = requiredNearbyPermissions(context)
+        viewModel.refreshStatus(context)
+        val currentReadiness = ShareRadioHelper.checkReadiness(context)
+
+        if (engineMode == ShareEngineMode.NEARBY && !currentReadiness.isNearbyReady) {
+            showRadioSetupNotice = true
+            return
+        }
+        if (engineMode == ShareEngineMode.FAST_WIFI && !currentReadiness.isFastWifiReady) {
+            showRadioSetupNotice = true
+            return
+        }
+        showRadioSetupNotice = false
+
+        val missing = if (engineMode == ShareEngineMode.NEARBY) {
+            requiredNearbyPermissions(context)
+        } else {
+            requiredFastWifiPermissions(context)
+        }
+
         if (missing.isEmpty()) {
             permissionDeniedNotice = false
             action()
@@ -127,13 +184,10 @@ fun ShareScreen(viewModel: ShareViewModel) {
         }
     }
 
-    DisposableEffect(Unit) {
-        viewModel.refreshPlayServicesStatus()
-        onDispose { }
-    }
-
     if (showRationale) {
         val rationaleMessage = when {
+            engineMode == ShareEngineMode.FAST_WIFI ->
+                stringResource(R.string.perm_fast_wifi_reason)
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
                 stringResource(R.string.perm_nearby_reason_api33)
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
@@ -146,7 +200,12 @@ fun ShareScreen(viewModel: ShareViewModel) {
             message = rationaleMessage,
             onContinue = {
                 showRationale = false
-                permissionLauncher.launch(requiredNearbyPermissions(context).toTypedArray())
+                val perms = if (engineMode == ShareEngineMode.NEARBY) {
+                    requiredNearbyPermissions(context)
+                } else {
+                    requiredFastWifiPermissions(context)
+                }
+                permissionLauncher.launch(perms.toTypedArray())
             },
             onDismiss = {
                 showRationale = false
@@ -166,11 +225,56 @@ fun ShareScreen(viewModel: ShareViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 600.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            if (!uiState.playServicesAvailable) {
-                PlayServicesUnavailableCard()
+            // Engine mode selector (visible when not mid-transfer)
+            if (!uiState.isTransferActive) {
+                EngineModeSwitcher(
+                    selected = engineMode,
+                    onSelect = {
+                        showRadioSetupNotice = false
+                        viewModel.selectEngineMode(it)
+                        viewModel.refreshStatus(context)
+                    }
+                )
+            }
+
+            if (engineMode == ShareEngineMode.NEARBY && !uiState.playServicesAvailable) {
+                PlayServicesUnavailableCard(
+                    onSwitchToFastWifi = { viewModel.selectEngineMode(ShareEngineMode.FAST_WIFI) }
+                )
                 return@Column
+            }
+
+            // Guided Radio Setup Card whenever Wi-Fi/Bluetooth/Hotspot needs enabling
+            if (!uiState.isTransferActive && (showRadioSetupNotice ||
+                    (engineMode == ShareEngineMode.NEARBY && !readiness.isNearbyReady) ||
+                    (engineMode == ShareEngineMode.FAST_WIFI && !readiness.isFastWifiReady))
+            ) {
+                RadioSetupCard(
+                    mode = engineMode,
+                    readiness = readiness,
+                    onEnableWifi = {
+                        runCatching {
+                            systemSettingsLauncher.launch(ShareRadioHelper.buildWifiSettingsIntent())
+                        }
+                    },
+                    onEnableBluetooth = {
+                        runCatching {
+                            systemSettingsLauncher.launch(ShareRadioHelper.buildBluetoothEnableIntent())
+                        }
+                    },
+                    onEnableLocation = {
+                        runCatching {
+                            systemSettingsLauncher.launch(ShareRadioHelper.buildLocationSettingsIntent())
+                        }
+                    },
+                    onOpenHotspot = {
+                        runCatching {
+                            systemSettingsLauncher.launch(ShareRadioHelper.buildHotspotSettingsIntent())
+                        }
+                    }
+                )
             }
 
             if (permissionDeniedNotice) {
@@ -208,6 +312,8 @@ fun ShareScreen(viewModel: ShareViewModel) {
                 when (phase) {
                     SharePhase.IDLE -> {
                         ShareIdleView(
+                            mode = engineMode,
+                            readiness = readiness,
                             onSendClick = {
                                 requestPermissionsThenRun {
                                     filePickerLauncher.launch(arrayOf("*/*"))
@@ -224,15 +330,20 @@ fun ShareScreen(viewModel: ShareViewModel) {
                     SharePhase.DISCOVERING,
                     SharePhase.CONNECTING -> {
                         SenderDiscoveryView(
+                            mode = engineMode,
                             uiState = uiState,
                             onSelectDevice = viewModel::connectToReceiver,
+                            onConnectByIp = viewModel::connectByIpAddress,
                             onPickMoreFiles = { filePickerLauncher.launch(arrayOf("*/*")) },
                             onCancel = viewModel::resetToIdle
                         )
                     }
                     SharePhase.ADVERTISING -> {
                         ReceiverWaitingView(
+                            mode = engineMode,
                             deviceName = uiState.localDeviceName,
+                            hostIp = localHostIp,
+                            hostPort = localPort,
                             onCancel = viewModel::resetToIdle
                         )
                     }
@@ -259,8 +370,13 @@ fun ShareScreen(viewModel: ShareViewModel) {
                     SharePhase.FAILED,
                     SharePhase.CANCELLED -> {
                         TransferFailedView(
+                            mode = engineMode,
                             uiState = uiState,
-                            onRetry = viewModel::retry,
+                            onRetry = {
+                                viewModel.refreshStatus(context)
+                                viewModel.retry()
+                            },
+                            onSwitchToFastWifi = viewModel::switchToFastWifiAndContinue,
                             onBack = viewModel::resetToIdle
                         )
                     }
@@ -271,7 +387,206 @@ fun ShareScreen(viewModel: ShareViewModel) {
 }
 
 @Composable
-private fun PlayServicesUnavailableCard() {
+private fun EngineModeSwitcher(
+    selected: ShareEngineMode,
+    onSelect: (ShareEngineMode) -> Unit
+) {
+    val extended = LocalMediaSaverColors.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = extended.cardContainer,
+        border = BorderStroke(1.dp, extended.cardBorder)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            ModePill(
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("share_mode_fast_wifi"),
+                icon = Icons.Rounded.Bolt,
+                label = stringResource(R.string.share_mode_fast_wifi),
+                selected = selected == ShareEngineMode.FAST_WIFI,
+                onClick = { onSelect(ShareEngineMode.FAST_WIFI) }
+            )
+            ModePill(
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("share_mode_nearby"),
+                icon = Icons.Rounded.Bluetooth,
+                label = stringResource(R.string.share_mode_nearby),
+                selected = selected == ShareEngineMode.NEARBY,
+                onClick = { onSelect(ShareEngineMode.NEARBY) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModePill(
+    modifier: Modifier = Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
+    val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Row(
+        modifier = modifier
+            .height(42.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(bg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = fg,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            ),
+            color = fg,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun RadioSetupCard(
+    mode: ShareEngineMode,
+    readiness: RadioReadiness,
+    onEnableWifi: () -> Unit,
+    onEnableBluetooth: () -> Unit,
+    onEnableLocation: () -> Unit,
+    onOpenHotspot: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = if (mode == ShareEngineMode.FAST_WIFI) {
+                    stringResource(R.string.share_setup_fast_wifi_title)
+                } else {
+                    stringResource(R.string.share_setup_nearby_title)
+                },
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = if (mode == ShareEngineMode.FAST_WIFI) {
+                    stringResource(R.string.share_setup_fast_wifi_desc)
+                } else {
+                    stringResource(R.string.share_setup_nearby_desc)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (!readiness.isWifiEnabled && (mode == ShareEngineMode.NEARBY || !readiness.isFastWifiReady)) {
+                    OutlinedButton(
+                        onClick = onEnableWifi,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                    ) {
+                        Icon(Icons.Rounded.Wifi, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.action_turn_on_wifi),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                }
+                if (mode == ShareEngineMode.FAST_WIFI && !readiness.isFastWifiReady) {
+                    OutlinedButton(
+                        onClick = onOpenHotspot,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                    ) {
+                        Icon(Icons.Rounded.WifiTethering, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.action_open_hotspot),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                }
+                if (mode == ShareEngineMode.NEARBY && !readiness.isBluetoothEnabled) {
+                    OutlinedButton(
+                        onClick = onEnableBluetooth,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                    ) {
+                        Icon(Icons.Rounded.Bluetooth, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.action_turn_on_bt),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                }
+                if (mode == ShareEngineMode.NEARBY && readiness.isLocationRequired && !readiness.isLocationEnabled) {
+                    OutlinedButton(
+                        onClick = onEnableLocation,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                    ) {
+                        Icon(Icons.Rounded.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.action_turn_on_location),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayServicesUnavailableCard(onSwitchToFastWifi: () -> Unit) {
     SectionCard {
         Column(
             modifier = Modifier
@@ -297,15 +612,27 @@ private fun PlayServicesUnavailableCard() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
+            Button(
+                onClick = onSwitchToFastWifi,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(text = stringResource(R.string.action_use_fast_wifi))
+            }
         }
     }
 }
 
 @Composable
 private fun ShareIdleView(
+    mode: ShareEngineMode,
+    readiness: RadioReadiness,
     onSendClick: () -> Unit,
     onReceiveClick: () -> Unit
 ) {
+    val extended = LocalMediaSaverColors.current
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(
             text = stringResource(R.string.share_header_title),
@@ -317,8 +644,6 @@ private fun ShareIdleView(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-
-        Spacer(modifier = Modifier.height(4.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -352,14 +677,26 @@ private fun ShareIdleView(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.WifiTethering,
+                    imageVector = if (mode == ShareEngineMode.FAST_WIFI) {
+                        Icons.Rounded.Bolt
+                    } else {
+                        Icons.Rounded.WifiTethering
+                    },
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = if (mode == ShareEngineMode.FAST_WIFI && readiness.isFastWifiReady) {
+                        extended.success
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
                     modifier = Modifier.size(24.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = stringResource(R.string.share_high_speed_note),
+                    text = if (mode == ShareEngineMode.FAST_WIFI) {
+                        stringResource(R.string.share_fast_wifi_note)
+                    } else {
+                        stringResource(R.string.share_high_speed_note)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -435,11 +772,15 @@ private fun ShareActionCard(
 
 @Composable
 private fun SenderDiscoveryView(
+    mode: ShareEngineMode,
     uiState: NearbyTransferUiState,
     onSelectDevice: (DiscoveredDevice) -> Unit,
+    onConnectByIp: (String) -> Unit,
     onPickMoreFiles: () -> Unit,
     onCancel: () -> Unit
 ) {
+    var manualIp by remember { mutableStateOf("") }
+
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // Selected files summary
         SectionCard {
@@ -547,6 +888,39 @@ private fun SenderDiscoveryView(
                         }
                     }
                 }
+
+                // Direct IP fallback in Fast Wi-Fi mode if router blocks UDP discovery
+                if (mode == ShareEngineMode.FAST_WIFI) {
+                    HorizontalDivider(color = LocalMediaSaverColors.current.cardBorder)
+                    Text(
+                        text = stringResource(R.string.share_direct_ip_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = manualIp,
+                            onValueChange = { manualIp = it },
+                            placeholder = { Text("192.168.43.1") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = { onConnectByIp(manualIp) },
+                            enabled = manualIp.isNotBlank(),
+                            modifier = Modifier.height(52.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
+                        ) {
+                            Text(text = stringResource(R.string.action_connect))
+                        }
+                    }
+                }
             }
         }
 
@@ -565,7 +939,10 @@ private fun SenderDiscoveryView(
 
 @Composable
 private fun ReceiverWaitingView(
+    mode: ShareEngineMode,
     deviceName: String,
+    hostIp: String?,
+    hostPort: Int,
     onCancel: () -> Unit
 ) {
     SectionCard {
@@ -591,6 +968,22 @@ private fun ReceiverWaitingView(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
+
+            if (mode == ShareEngineMode.FAST_WIFI && !hostIp.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.share_receiver_ip_badge, "$hostIp:$hostPort"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedButton(
                 onClick = onCancel,
@@ -886,10 +1279,14 @@ private fun TransferCompletedView(
 
 @Composable
 private fun TransferFailedView(
+    mode: ShareEngineMode,
     uiState: NearbyTransferUiState,
     onRetry: () -> Unit,
+    onSwitchToFastWifi: () -> Unit,
     onBack: () -> Unit
 ) {
+    val isRadioError = uiState.errorDetail == NearbyTransferManager.ERROR_RADIO_UNAVAILABLE
+
     SectionCard {
         Column(
             modifier = Modifier
@@ -913,7 +1310,11 @@ private fun TransferFailedView(
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.error
             )
-            uiState.errorDetail?.let { detail ->
+            val detailText = when {
+                isRadioError -> stringResource(R.string.share_radio_error_friendly)
+                else -> uiState.errorDetail
+            }
+            detailText?.let { detail ->
                 Text(
                     text = detail,
                     style = MaterialTheme.typography.bodyMedium,
@@ -921,7 +1322,22 @@ private fun TransferFailedView(
                     textAlign = TextAlign.Center
                 )
             }
-            Spacer(modifier = Modifier.height(6.dp))
+
+            if (mode == ShareEngineMode.NEARBY && isRadioError) {
+                Button(
+                    onClick = onSwitchToFastWifi,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = stringResource(R.string.action_use_fast_wifi))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(2.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -996,6 +1412,22 @@ private fun FileListPreview(files: List<TransferFileItem>) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+/**
+ * Minimal runtime permissions needed for Zapya-style Fast Wi-Fi/Hotspot transfer.
+ */
+fun requiredFastWifiPermissions(context: Context): List<String> {
+    val required = mutableListOf<String>()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        required += Manifest.permission.POST_NOTIFICATIONS
+    }
+    if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+        required += Manifest.permission.WRITE_EXTERNAL_STORAGE
+    }
+    return required.filter { perm ->
+        ContextCompat.checkSelfPermission(context, perm) != PackageManager.PERMISSION_GRANTED
     }
 }
 

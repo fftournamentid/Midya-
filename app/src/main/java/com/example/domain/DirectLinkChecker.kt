@@ -197,18 +197,36 @@ class DirectLinkChecker(
                     ?.lowercase(Locale.US)
                     .orEmpty()
 
-                val isMediaMime = rawContentType.startsWith("video/") || rawContentType.startsWith("audio/")
-                val hasMediaExt = UrlValidator.hasSupportedMediaExtension(finalUrl) ||
-                    UrlValidator.hasSupportedMediaExtension(url)
+                val disposition = response.header("Content-Disposition").orEmpty()
+                val isAttachment = disposition.contains("attachment", ignoreCase = true) ||
+                    disposition.contains("filename", ignoreCase = true)
 
-                // If HEAD returned neither media Content-Type nor extension, try Range GET once
-                if (!useRangeGet && !isMediaMime && !hasMediaExt && rawContentType.isBlank()) {
+                val isHtmlOrWebPage = rawContentType.startsWith("text/html") ||
+                    rawContentType == "application/xhtml+xml"
+                val isDirectFileMime = rawContentType.startsWith("video/") ||
+                    rawContentType.startsWith("audio/") ||
+                    rawContentType.startsWith("image/") ||
+                    rawContentType == "application/octet-stream" ||
+                    rawContentType == "application/pdf" ||
+                    rawContentType == "application/zip" ||
+                    rawContentType == "application/x-rar-compressed" ||
+                    rawContentType == "application/x-7z-compressed" ||
+                    rawContentType == "application/vnd.android.package-archive" ||
+                    (rawContentType.startsWith("application/") && !rawContentType.contains("json") && !rawContentType.contains("xml"))
+
+                val pathExt = UrlValidator.extractPathExtension(finalUrl)
+                    ?: UrlValidator.extractPathExtension(url)
+                val hasMediaOrFileExt = UrlValidator.hasSupportedMediaExtension(finalUrl) ||
+                    UrlValidator.hasSupportedMediaExtension(url) ||
+                    (pathExt != null && pathExt !in setOf("html", "htm", "php", "asp", "aspx", "jsp"))
+
+                // If HEAD returned no helpful headers, try Range GET once
+                if (!useRangeGet && !isDirectFileMime && !hasMediaOrFileExt && !isAttachment && rawContentType.isBlank()) {
                     return RawProbe.FallbackNeeded
                 }
 
-                // Reject HTML pages even if URL path had a media extension
-                val isHtml = rawContentType.startsWith("text/html")
-                if (isHtml || (!isMediaMime && !hasMediaExt)) {
+                // Reject HTML web pages; accept any direct file response
+                if (isHtmlOrWebPage || (!isDirectFileMime && !hasMediaOrFileExt && !isAttachment)) {
                     return RawProbe.Success(candidate = null, alternateUrls = emptyList())
                 }
 
@@ -222,10 +240,10 @@ class DirectLinkChecker(
                 }
 
                 val fileName = extractFileName(response, finalUrl, rawContentType)
-                val effectiveMime = if (isMediaMime) {
+                val effectiveMime = if (rawContentType.isNotBlank() && rawContentType != "application/octet-stream") {
                     rawContentType
                 } else {
-                    FormatUtils.inferMimeFromExtension(fileName, "application/octet-stream")
+                    FormatUtils.inferMimeFromExtension(fileName, rawContentType.ifBlank { "application/octet-stream" })
                 }
                 val formatLabel = FormatUtils.inferFormatLabel(effectiveMime, fileName)
                 val mediaKind = FormatUtils.inferMediaKind(effectiveMime, fileName)

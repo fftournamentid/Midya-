@@ -48,17 +48,23 @@ object FormatUtils {
         return "${hours}h ${remMin}m"
     }
 
+    private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "avi", "m4v", "3gp", "flv", "ts")
+
     fun inferMediaKind(mimeType: String?, fileName: String): MediaKind {
         val mime = mimeType?.lowercase(Locale.US).orEmpty()
         if (mime.startsWith("audio/")) return MediaKind.AUDIO
         if (mime.startsWith("video/")) return MediaKind.VIDEO
         val ext = fileName.substringAfterLast('.', "").lowercase(Locale.US)
-        return if (ext in UrlValidator.AUDIO_EXTENSIONS) MediaKind.AUDIO else MediaKind.VIDEO
+        return when {
+            ext in UrlValidator.AUDIO_EXTENSIONS -> MediaKind.AUDIO
+            ext in VIDEO_EXTENSIONS -> MediaKind.VIDEO
+            else -> MediaKind.OTHER
+        }
     }
 
     fun inferFormatLabel(mimeType: String?, fileName: String): String {
         val ext = fileName.substringAfterLast('.', "").lowercase(Locale.US)
-        if (ext in UrlValidator.SUPPORTED_MEDIA_EXTENSIONS || ext in UrlValidator.AUDIO_EXTENSIONS) {
+        if (ext.isNotBlank() && ext.length in 2..5 && ext.all { it.isLetterOrDigit() }) {
             return ext.uppercase(Locale.US)
         }
         val mime = mimeType?.lowercase(Locale.US).orEmpty()
@@ -70,6 +76,10 @@ object FormatUtils {
             mime.contains("aac") -> "AAC"
             mime.contains("mp4a") || mime.contains("m4a") -> "M4A"
             mime.contains("wav") -> "WAV"
+            mime.contains("pdf") -> "PDF"
+            mime.contains("zip") -> "ZIP"
+            mime.contains("android.package-archive") -> "APK"
+            mime.startsWith("image/") -> "IMAGE"
             mime.startsWith("audio/") -> "AUDIO"
             mime.startsWith("video/") -> "VIDEO"
             else -> "FILE"
@@ -78,15 +88,25 @@ object FormatUtils {
 
     fun inferMimeFromExtension(fileName: String, fallback: String = "application/octet-stream"): String {
         return when (fileName.substringAfterLast('.', "").lowercase(Locale.US)) {
-            "mp4" -> "video/mp4"
+            "mp4", "m4v" -> "video/mp4"
             "mkv" -> "video/x-matroska"
             "webm" -> "video/webm"
+            "mov" -> "video/quicktime"
+            "avi" -> "video/x-msvideo"
+            "3gp" -> "video/3gpp"
             "mp3" -> "audio/mpeg"
             "m4a" -> "audio/mp4"
             "aac" -> "audio/aac"
             "wav" -> "audio/wav"
             "ogg" -> "audio/ogg"
             "flac" -> "audio/flac"
+            "opus" -> "audio/opus"
+            "pdf" -> "application/pdf"
+            "zip" -> "application/zip"
+            "apk" -> "application/vnd.android.package-archive"
+            "jpg", "jpeg" -> "image/jpeg"
+            "png" -> "image/png"
+            "webp" -> "image/webp"
             else -> fallback
         }
     }
