@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MediaSaver</string>
+
+    <!-- Navigation & Top Bar -->
+    <string name="tab_link">लिंक</string>
+    <string name="tab_share">शेयर</string>
+    <string name="tab_library">लाइब्रेरी</string>
+    <string name="cd_back">वापस जाएं</string>
+    <string name="cd_settings">सेटिंग्स खोलें</string>
+
+    <!-- Common Actions -->
+    <string name="action_paste">पेस्ट</string>
+    <string name="action_clear">साफ़ करें</string>
+    <string name="action_check">जांचें</string>
+    <string name="action_download">डाउनलोड</string>
+    <string name="action_view">देखें</string>
+    <string name="action_continue">आगे बढ़ें</string>
+    <string name="action_cancel">रद्द करें</string>
+    <string name="action_send">भेजें</string>
+    <string name="action_receive">प्राप्त करें</string>
+    <string name="action_accept">स्वीकार करें</string>
+    <string name="action_reject">अस्वीकार करें</string>
+    <string name="action_done">पूर्ण</string>
+    <string name="action_close">बंद करें</string>
+    <string name="action_retry">पुनः प्रयास</string>
+    <string name="action_pause">रोकें</string>
+    <string name="action_resume">जारी रखें</string>
+    <string name="action_open">खोलें</string>
+    <string name="action_share">शेयर करें</string>
+    <string name="action_delete">हटाएं</string>
+    <string name="action_save">सहेजें</string>
+    <string name="action_reset">रीसेट</string>
+
+    <!-- Link Tab -->
+    <string name="link_input_hint">डायरेक्ट फ़ाइल लिंक पेस्ट करें</string>
+    <string name="link_download_started">%1$s डाउनलोड हो रहा है</string>
+    <string name="link_empty_title">डायरेक्ट मीडिया फ़ाइलें डाउनलोड करें</string>
+    <string name="link_empty_subtitle">डायरेक्ट ऑडियो या वीडियो फ़ाइल का लिंक (.mp4, .mkv, .webm, .mp3, .m4a, .aac, .wav) पेस्ट या शेयर करें और सहेजें।</string>
+    <string name="link_select_file_title">फ़ॉर्मैट और क्वालिटी</string>
+    <string name="type_audio">ऑडियो</string>
+    <string name="type_video">वीडियो</string>
+    <string name="size_unknown">आकार अज्ञात</string>
+    <string name="filter_all">सभी</string>
+    <string name="filter_video_mp4">वीडियो / MP4</string>
+    <string name="filter_audio_mp3">ऑडियो / MP3</string>
+    <string name="quality_original">मूल (Original)</string>
+
+    <!-- Errors -->
+    <string name="error_source_not_supported">यह स्रोत समर्थित नहीं है</string>
+    <string name="error_source_not_supported_desc">केवल डायरेक्ट मीडिया फ़ाइल लिंक ही समर्थित हैं। सोशल और स्ट्रीमिंग साइटें समर्थित नहीं हैं।</string>
+    <string name="error_invalid_url">अमान्य लिंक</string>
+    <string name="error_invalid_url_desc">कृपया सही http:// या https:// डायरेक्ट फ़ाइल लिंक दर्ज करें।</string>
+    <string name="error_no_internet">इंटरनेट कनेक्शन नहीं है</string>
+    <string name="error_no_internet_desc">अपना वाई-फ़ाई या मोबाइल डेटा जांचें और फिर से प्रयास करें।</string>
+    <string name="error_not_direct_file">यह डायरेक्ट मीडिया फ़ाइल नहीं है</string>
+    <string name="error_not_direct_file_desc">यह लिंक किसी समर्थित ऑडियो या वीडियो फ़ाइल की ओर नहीं जाता है।</string>
+    <string name="error_server">सर्वर त्रुटि</string>
+    <string name="error_server_code_desc">सर्वर से HTTP %1$d उत्तर मिला। कृपया लिंक जांचें या बाद में प्रयास करें।</string>
+    <string name="error_server_desc">सर्वर से कनेक्ट नहीं हो सका या अनुरोध अस्वीकार कर दिया गया।</string>
+    <string name="error_wifi_only_paused">रुका हुआ: वाई-फ़ाई की प्रतीक्षा है (सेटिंग्स में केवल वाई-फ़ाई चालू है)</string>
+    <string name="error_storage">चुने गए डाउनलोड फ़ोल्डर में सहेजा नहीं जा सका।</string>
+    <string name="error_no_app_to_open">इस फ़ाइल को खोलने के लिए कोई ऐप उपलब्ध नहीं है।</string>
+    <string name="error_file_not_found">यह फ़ाइल अब इस डिवाइस पर उपलब्ध नहीं है।</string>
+
+    <!-- Share Tab (Nearby Connections) -->
+    <string name="share_play_services_unavailable_title">Google Play services उपलब्ध नहीं है</string>
+    <string name="share_play_services_unavailable_desc">फ़ोन-से-फ़ोन ट्रांसफ़र के लिए इस डिवाइस पर Google Play services आवश्यक है। आप लिंक टैब से डायरेक्ट फ़ाइलें डाउनलोड कर सकते हैं।</string>
+    <string name="share_header_title">फ़ोन-से-फ़ोन ट्रांसफ़र</string>
+    <string name="share_header_subtitle">तेज़ लोकल वाई-फ़ाई स्पीड पर अपने फ़ोनों के बीच बड़ी फ़ाइलें भेजें या प्राप्त करें।</string>
+    <string name="share_send_desc">फ़ाइलें चुनें और पास के फ़ोन से जुड़ें</string>
+    <string name="share_receive_desc">फ़ाइलें प्राप्त करने के लिए यह फ़ोन दिखाएं</string>
+    <string name="share_high_speed_note">10 GB+ फ़ाइलों की तेज़ स्ट्रीमिंग के लिए अपने आप Wi-Fi Direct या हॉटस्पॉट पर अपग्रेड होता है। प्राप्त फ़ाइलें Downloads/MediaSaver में सहेजी जाती हैं।</string>
+    <string name="share_files_selected">%1$d फ़ाइल(ें) चुनी गईं</string>
+    <string name="share_change_files">अन्य फ़ाइलें चुनें</string>
+    <string name="share_connecting_to">%1$s से जुड़ रहा है…</string>
+    <string name="share_searching_devices">पास के फ़ोन खोजे जा रहे हैं…</string>
+    <string name="share_open_receive_hint">दूसरे फ़ोन में MediaSaver खोलें और प्राप्त करें पर टैप करें।</string>
+    <string name="share_tap_to_connect">जुड़ने के लिए टैप करें</string>
+    <string name="share_visible_as">%1$s के रूप में दृश्यमान</string>
+    <string name="share_waiting_sender">भेजने वाले के जुड़ने तक यह स्क्रीन खुली रखें।</string>
+    <string name="share_connection_code_label">4-अंकों का कनेक्शन कोड</string>
+    <string name="share_loading_file_list">आने वाली फ़ाइलों की सूची लोड हो रही है…</string>
+    <string name="share_incoming_files">%1$d आने वाली फ़ाइल(ें)</string>
+    <string name="share_waiting_receiver_accept">प्राप्तकर्ता द्वारा कोड सत्यापित करने और स्वीकार करने की प्रतीक्षा है…</string>
+    <string name="share_sending_to">%1$s को भेजा जा रहा है</string>
+    <string name="share_receiving_from">%1$s से प्राप्त हो रहा है</string>
+    <string name="share_transfer_complete">ट्रांसफ़र पूर्ण हुआ</string>
+    <string name="share_transfer_complete_detail">%1$d फ़ाइल(ें) • %2$s ट्रांसफ़र हुईं</string>
+    <string name="share_more_files">+ %1$d और फ़ाइल(ें)</string>
+    <string name="transfer_eta">%1$s शेष</string>
+
+    <!-- Permission Rationales -->
+    <string name="perm_nearby_title">नियरबाय ट्रांसफ़र अनुमतियां दें</string>
+    <string name="perm_nearby_reason_api33">दूसरे फ़ोन को खोजने और तेज़ गति से फ़ाइलें भेजने के लिए MediaSaver को ब्लूटूथ, नियरबाय वाई-फ़ाई और नोटिफ़िकेशन अनुमति चाहिए।</string>
+    <string name="perm_nearby_reason_api31">दूसरे फ़ोन को खोजने और तेज़ वाई-फ़ाई कनेक्शन बनाने के लिए MediaSaver को ब्लूटूथ और लोकेशन अनुमति चाहिए।</string>
+    <string name="perm_nearby_reason_legacy">वाई-फ़ाई डायरेक्ट और ब्लूटूथ से पास के फ़ोन खोजने के लिए लोकेशन अनुमति आवश्यक है।</string>
+    <string name="perm_nearby_denied">पास के फ़ोन से जुड़ने के लिए नियरबाय अनुमतियां आवश्यक हैं।</string>
+    <string name="perm_download_title">डाउनलोड अनुमतियां दें</string>
+    <string name="perm_notification_reason">बैकग्राउंड में लाइव डाउनलोड प्रगति दिखाने के लिए नोटिफ़िकेशन अनुमति दें।</string>
+    <string name="perm_storage_reason">Downloads/MediaSaver फ़ोल्डर में फ़ाइलें सहेजने के लिए स्टोरेज अनुमति दें।</string>
+
+    <!-- Status Labels -->
+    <string name="status_queued">कतार में</string>
+    <string name="status_running">चालू</string>
+    <string name="status_paused">रुका हुआ</string>
+    <string name="status_completed">पूर्ण</string>
+    <string name="status_failed">विफल</string>
+    <string name="status_cancelled">रद्द</string>
+
+    <!-- Library Tab -->
+    <string name="library_section_active">सक्रिय</string>
+    <string name="library_section_music">संगीत</string>
+    <string name="library_section_video">वीडियो</string>
+    <string name="library_empty_music_title">अभी कोई संगीत फ़ाइल नहीं है</string>
+    <string name="library_empty_music_subtitle">डाउनलोड या प्राप्त की गई ऑडियो फ़ाइलें यहां दिखाई देंगी।</string>
+    <string name="library_empty_video_title">अभी कोई वीडियो फ़ाइल नहीं है</string>
+    <string name="library_empty_video_subtitle">डाउनलोड या प्राप्त की गई वीडियो फ़ाइलें यहां दिखाई देंगी।</string>
+    <string name="library_delete_title">फ़ाइल हटाएं?</string>
+    <string name="library_delete_message">क्या आप %1$s को लाइब्रेरी और स्टोरेज से हटाना चाहते हैं?</string>
+    <string name="source_download">डाउनलोड</string>
+    <string name="source_received">प्राप्त</string>
+    <string name="source_sent">भेजी गई</string>
+
+    <!-- Settings -->
+    <string name="settings_title">सेटिंग्स</string>
+    <string name="settings_theme_title">थीम</string>
+    <string name="theme_style_amazon">Amazon</string>
+    <string name="theme_style_zomato">Zomato</string>
+    <string name="settings_theme_mode">रूप (Mode)</string>
+    <string name="theme_mode_light">लाइट</string>
+    <string name="theme_mode_dark">डार्क</string>
+    <string name="theme_mode_system">सिस्टम</string>
+    <string name="settings_downloads_title">डाउनलोड</string>
+    <string name="settings_download_folder">डाउनलोड फ़ोल्डर</string>
+    <string name="settings_default_folder">Downloads/MediaSaver (डिफ़ॉल्ट)</string>
+    <string name="settings_wifi_only">डाउनलोड के लिए केवल वाई-फ़ाई</string>
+    <string name="settings_wifi_only_desc">मोबाइल डेटा पर डाउनलोड रोक दें</string>
+    <string name="settings_max_parallel">अधिकतम समानांतर डाउनलोड</string>
+    <string name="settings_device_name">ट्रांसफ़र के लिए डिवाइस का नाम</string>
+    <string name="settings_device_name_hint">फ़ोन का नाम दर्ज करें</string>
+    <string name="settings_clear_history">इतिहास साफ़ करें</string>
+    <string name="settings_clear_history_desc">लाइब्रेरी से पूर्ण, विफल और रद्द आइटम हटाएं</string>
+    <string name="settings_clear_history_confirm">क्या आप इतिहास से सभी पूर्ण आइटम हटाना चाहते हैं? फ़ोन में सहेजी गई फ़ाइलें नहीं हटेंगी।</string>
+    <string name="settings_about_title">MediaSaver के बारे में</string>
+    <string name="settings_about_version">संस्करण %1$s (%2$d)</string>
+    <string name="settings_about_desc">व्यक्तिगत उपयोग के लिए डायरेक्ट-लिंक डाउनलोडर और लोकल फ़ोन-से-फ़ोन फ़ाइल ट्रांसफ़र ऐप।</string>
+
+    <!-- Foreground Service Notifications -->
+    <string name="notification_channel_name">डाउनलोड और ट्रांसफ़र</string>
+    <string name="notification_channel_desc">सक्रिय डाउनलोड और फ़ोन-से-फ़ोन ट्रांसफ़र की प्रगति दिखाता है</string>
+    <string name="notification_preparing">ट्रांसफ़र तैयार हो रहा है…</string>
+    <string name="notification_nearby_transfer">फ़ोन-से-फ़ोन ट्रांसफ़र</string>
+    <string name="notification_multi_title">%1$d सक्रिय ट्रांसफ़र</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "MediaSaver",
+  "description": "Direct media link downloader and phone-to-phone file transfer app with Amazon and Zomato themes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
